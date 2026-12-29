@@ -2,13 +2,13 @@
 
 An independent EGAWILLDOIT theme inspired by the simplicity of messaging apps. Not affiliated with xAI or Nous Research. No proprietary icons, screenshots, branding assets, or private conversation content are included.
 
-## Status (0.1.1 prototype)
+## Status (0.1.2 prototype)
 
 A native Desktop theme registers through @hermes/plugin-sdk and supplies the shared chat palette/CSS plus redesigned portal tokens. It never changes the selected interface or automatically selects a theme. The native app still owns navigation, sessions, messages, tool output, approvals, composer, routing and permissions.
 
-The dark visual foundation now includes shell-specific rounding for the redesigned composer and flatter, more readable native agent cards. This is not a full Grok Bot replacement. Chat bubbles are a single accessible crimson accent; per-agent accents, an agent-first list and a profile activity panel are future work.
+The dark visual foundation now includes shell-specific rounding for the redesigned composer and flatter, more readable native agent cards. This is not a full Grok Bot replacement. Chat bubbles default to crimson and now follow Hermes’ native saved or previewed accent when you choose one per agent. They hug short messages and remain bounded on long ones. The redesigned transcript and composer share a 768px comfortable reading width; Wide and Full are still honored. A dedicated agent-first list and profile activity panel are future work.
 
-**Validation:** 5 contract/contrast checks and 4 real Chromium CSS fixture checks pass. The fixture recreates selected markup and cascade behavior from Hermes v1.1.2, not the full application. Classic and Redesigned runtime visual acceptance remains unverified, including Windows.
+**Validation:** 5 contract/contrast checks and 7 real Chromium CSS fixture checks pass. The fixture recreates selected markup and cascade behavior from Hermes v1.1.2, not the full application. Classic and Redesigned runtime visual acceptance remains unverified, including Windows.
 
 ## Try locally (after reviewing the code)
 
@@ -18,6 +18,10 @@ The dark visual foundation now includes shell-specific rounding for the redesign
 4. Change back to any other theme to restore stock presentation. Disable the plugin to remove its contribution.
 
 The old interface is called Classic; the newer interface is called Redesigned. The Python web dashboard has a separate SDK and is not supported by this desktop plugin.
+
+## Agent colors
+
+Select EGA Grok Dark on the agent you want to personalize, then use Hermes’ native accent picker (or its official Accent Picker plugin) to choose a color. Hermes stores accents per agent; this theme follows the host’s contrast-safe solid accent. It does not infer or change colors from avatars, and never writes profile settings itself. If an older cached accent theme retains the old stylesheet, select the base theme again and reapply the accent.
 
 ## Development
 
@@ -36,6 +40,7 @@ See [design and acceptance matrix](docs/design.md).
 
 ## Sources
 
+- [Grok Bot official product reference](https://grok.com/product/bot)
 - [Hermes Desktop plugin SDK (two shells, themes)](https://hermesagent.com/docs/developer-guide/desktop-plugin-sdk)
 - [Hermes marketplace T3 theme](https://hermesagent.com/marketplace/t3-code-theme)
 - [Hermes Kemet theme (shared palette and portal tokens)](https://hermesagent.com/marketplace/hermes-kemet)

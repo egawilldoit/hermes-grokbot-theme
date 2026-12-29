@@ -20,10 +20,18 @@ html {font-family:system-ui; font-size:16px; background:#121212; color:#eee}
 body {margin:0; display:flex; min-width:0; height:100vh;}
 aside {width: min(260px, 32vw); flex:none; padding:10px; box-sizing:border-box;}
 main {flex:1; min-width:0; display:flex; flex-direction:column;}
+:root[data-shell='portal'] {--portal-column-conversation:60rem; --portal-column-conversation-gutter:1rem;}
+:root[data-shell='portal'][data-portal-reading-width='wide'] {--portal-column-conversation:75rem;}
+:root[data-shell='portal'][data-portal-reading-width='full'] {--portal-column-conversation:100%;}
+:root[data-shell='portal'] [data-chat-surface] {container:chat-stage / inline-size; --portal-conversation-column:min(var(--portal-column-conversation), 100cqw - 2 * var(--portal-column-conversation-gutter));}
+:root[data-shell='portal'] [data-slot='aui_thread-content'] {max-width:var(--portal-conversation-column);}
+:root[data-shell='portal'] [data-slot='composer-dock'] {width:min(100%,calc(var(--portal-conversation-column) + 10px)); margin-inline:auto;}
+:root[data-shell='portal'] [data-slot='aui_user-bubble-actions'] {width:fit-content; max-width:min(100%,max(23.75rem,60%)); align-self:flex-end;}
+:root[data-shell='portal'] .composer-human-message:has(~ [data-slot='aui_user-prompt-pin']) {padding-inline-end:2rem;}
 [data-slot='aui_thread-content'] {flex:1; min-width:0;}
 [data-slot='aui_user-bubble-actions'] {position:relative; width:100%;}
 .composer-human-message {background:#444; color:white; padding:10px;}
-.aui-md {padding:8px; background:transparent;}
+.aui-md {width:100%; box-sizing:border-box; padding:8px; background:transparent;}
 [data-slot='composer-surface'] {padding:8px; border:1px solid #777; border-radius:2px; position:relative;}
 [data-tour='sessions-sidebar'] .row-hover {border-radius:2px;}
 :root[data-shell='portal'] [data-redesigned-composer] [data-slot='composer-surface'] {
@@ -38,9 +46,9 @@ main {flex:1; min-width:0; display:flex; flex-direction:column;}
 const fixture = portal => `<html class="dark" data-hermes-theme="ega-grok-dark" ${portal ? 'data-shell="portal" data-custom-skin' : ''}>
 <head><style>${stock}</style><style>${css}</style></head><body>
 <aside ${portal ? 'class="portal-sidebar"' : 'data-tour="sessions-sidebar"'}>${portal ? '<div data-slot="agent-heading"><button>Idle agent</button></div><div data-slot="agent-heading" data-active-agent><button>Active agent</button></div>' : '<div class="row-hover"><button>Idle agent</button></div>'}</aside>
-<main><div data-slot="aui_thread-content"><div data-slot="aui_user-message-root"><div data-slot="aui_user-bubble-actions"><div class="composer-human-message">Synthetic message</div></div></div>
+<main data-chat-surface><div data-slot="aui_thread-content"><div data-slot="aui_user-message-root"><div data-slot="aui_user-bubble-actions"><div class="composer-human-message">Synthetic message <a href="#fixture">link</a></div><button data-slot="aui_user-prompt-pin" aria-label="Pin message">Pin</button></div></div>
 <div data-slot="aui_assistant-message-content"><div class="aui-md">This is a local test response.</div><button data-slot="tool-approval-inline">Approve test</button><div role="alert">Synthetic warning</div></div></div>
-<div ${portal ? 'data-redesigned-composer' : ''}><div data-slot="composer-root"><div data-slot="composer-surface"><input aria-label="Message" /><button>Send</button>${portal ? '<div class="portal-composer-edge" aria-hidden="true"></div>' : ''}</div></div></div>
+<div data-slot="composer-dock" ${portal ? 'data-redesigned-composer' : ''}><div data-slot="composer-root"><div data-slot="composer-surface"><input aria-label="Message" /><button>Send</button>${portal ? '<div class="portal-composer-edge" aria-hidden="true"></div>' : ''}</div></div></div>
 </main></body></html>`
 async function open(portal, width=1280) {
   const page = await browser.newPage({viewport:{width,height:720}})
@@ -93,4 +101,68 @@ test('Both shells stay scoped, including a narrow window', async () => {
       assert.equal(await style(page,'.composer-human-message','background-color'),'rgb(68, 68, 68)')
     } finally { await page.close() }
   }
+})
+
+test('Native per-profile accent variants keep all theme styling and use contrast-safe colors', async () => {
+  for (const portal of [false,true]) {
+    const page = await open(portal)
+    try {
+      for (const [id, color, expected] of [
+        ['2266bb', '#225FA8', 'rgb(34, 95, 168)'],
+        ['11aa77', '#006B48', 'rgb(0, 107, 72)']
+      ]) {
+        await page.evaluate(({id,color}) => {
+          const root=document.documentElement
+          root.dataset.hermesTheme='ega-grok-dark-accent-'+id
+          root.style.setProperty('--dt-primary-solid',color)
+          root.style.setProperty('--dt-primary-solid-foreground','#fcfcfc')
+          root.style.setProperty('--dt-ring','#a1d0ef')
+        },{id,color})
+        assert.equal(await style(page,'.composer-human-message','background-color'), expected)
+        assert.equal(await style(page,'.composer-human-message a','color'),'rgb(252, 252, 252)')
+        assert.equal(await style(page, '[data-slot="composer-surface"]','border-bottom-left-radius'),'24px')
+        if(portal) {
+          assert.equal(await style(page,'.portal-composer-edge','background-color'),expected)
+          await page.getByRole('textbox',{name:'Message'}).focus()
+          assert.equal(await style(page,'[data-slot="composer-surface"]','border-top-color'),'rgb(161, 208, 239)')
+        }
+      }
+      await page.evaluate(()=>document.documentElement.dataset.hermesTheme='ega-grok-dark-unrelated')
+      assert.equal(await style(page,'.composer-human-message','background-color'),'rgb(68, 68, 68)')
+    } finally { await page.close() }
+  }
+})
+test('Short bubbles hug their text, long bubbles are bounded, and pin clearance survives', async () => {
+  for (const portal of [false,true]) {
+    const page = await open(portal,1920)
+    try {
+      const user=page.locator('[data-slot="aui_user-bubble-actions"]')
+      const reply=page.locator('.aui-md')
+      assert.ok((await user.boundingBox()).width<400,'short user message')
+      assert.ok((await reply.boundingBox()).width<400,'short assistant message')
+      assert.equal(await style(page,'.composer-human-message','padding-inline-end'),'32px')
+      await page.locator('.composer-human-message').evaluate(el=>{el.textContent='A'.repeat(800)})
+      await reply.evaluate(el=>{el.textContent='A'.repeat(800)})
+      assert.ok((await user.boundingBox()).width<=560.5)
+      assert.ok((await reply.boundingBox()).width<=560.5)
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      assert.equal(await page.getByRole('button',{name:'Pin message'}).isVisible(),true)
+    } finally { await page.close() }
+  }
+})
+test('Redesigned composer and transcript align in compact, wide, and full reading widths', async () => {
+  const page = await open(true,1920)
+  try {
+    for (const [mode, expected] of [['comfortable',768],['wide',1200],['full',null]]) {
+      await page.evaluate(mode => {
+        if(mode==='comfortable') delete document.documentElement.dataset.portalReadingWidth
+        else document.documentElement.dataset.portalReadingWidth=mode
+      },mode)
+      const thread=await page.locator('[data-slot="aui_thread-content"]').boundingBox()
+      const dock=await page.locator('[data-slot="composer-dock"]').boundingBox()
+      if (expected!==null) assert.ok(Math.abs(thread.width-expected)<1,mode+' transcript '+thread.width)
+      else assert.ok(thread.width>1200,'full transcript')
+      assert.ok(Math.abs(thread.width-dock.width)<=11,mode+' composer '+dock.width+' vs '+thread.width)
+    }
+  } finally { await page.close() }
 })

@@ -53,3 +53,14 @@ Local Chromium 161.0.8219.4: before changes, the 2 new redesigned tests failed o
 The fixture deliberately does not run Hermes, the gateway, real messages, or any external provider. It neither proves native Windows rendering nor functional integration. No live app is modified.
 
 Next acceptance: use the [Hermes Desktop Rig](https://hermesagent.com/docs/developer-guide/desktop-rig) with isolated homes and fake model, then a Windows test on both shells. No unverified real-app claim is allowed.
+
+### 0.1.2 native accent and conversation geometry
+
+The [official Grok Bot product](https://grok.com/product/bot) emphasizes conversational handoffs and visible approvals; the owner-supplied reference shows narrow, content-sized colored sent bubbles and neutral replies. Keep permissions and native approval cards intact instead of cloning the product's runtime.
+
+At the pinned Hermes v1.1.2 source:
+- [theme context](https://github.com/NousResearch/hermes-agent/blob/d8778557d325ba4ad5c7da02ec9717c7e7b72e66/apps/desktop/src/themes/context.tsx) and [accent persistence](https://github.com/NousResearch/hermes-agent/blob/d8778557d325ba4ad5c7da02ec9717c7e7b72e66/apps/desktop/src/themes/persist-accent.ts) use `<base>-accent-<hex>` theme copies per agent and expose contrast-adjusted `--dt-primary-solid` plus foreground. Scope both base and native retints, consume those tokens, and retain the neutral UI. No agent identity, avatar, private state or preference writes.
+- [stage CSS](https://github.com/NousResearch/hermes-agent/blob/d8778557d325ba4ad5c7da02ec9717c7e7b72e66/apps/desktop/src/app/chat/stage.css) derives one conversation column for the dock and transcript; [reading-width store](https://github.com/NousResearch/hermes-agent/blob/d8778557d325ba4ad5c7da02ec9717c7e7b72e66/apps/desktop/src/store/portal-reading-width.ts) exposes Wide/Full choices. Default to 48rem, preserve the explicit choices. The native dock keeps its existing 10px outer allowance.
+- [redesigned transcript](https://github.com/NousResearch/hermes-agent/blob/d8778557d325ba4ad5c7da02ec9717c7e7b72e66/apps/desktop/src/components/assistant-ui/thread/redesign.css) reserves a corner for the pinned-message control. Keep it; shrink-wrap short user and assistant bubbles, bound long content to 35rem and align attachments.
+
+New red-phase evidence on Chromium 161.0.8219.4: three added cases failed on an accent variant becoming stock grey, oversized short Classic bubble, and 970px dock vs 768px transcript. Green: all 7 browser fixtures and 5 contract tests passed. Also exercises blue and green sample accent tokens, unrelated-theme isolation, pinned message clearance, long text, and compact/Wide/Full geometry. This is a reduced browser fixture, not a verified full Electron/Windows app run. Automatic mapping of avatar color to message color remains outside scope.
