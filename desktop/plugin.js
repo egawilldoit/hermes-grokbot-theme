@@ -180,6 +180,67 @@ const customCSS = `
 :root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]) [data-tour="sessions-sidebar"] .row-hover {
   border-radius: 0.75rem;
 }
+/* Classic's built-in Bots roster already has real previews, avatars, status,
+   pin/drag and canonical chat routing. Style the existing row, not its data. */
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]):not([data-shell="portal"]) button[data-roster-key] {
+  min-height: 3.25rem;
+  border-radius: 0.75rem;
+  padding-inline: 0.625rem;
+}
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]):not([data-shell="portal"]) button[data-roster-key]:focus-visible {
+  outline: 2px solid var(--ega-focus);
+  outline-offset: -2px;
+}
+/* Redesigned already ships an Overview pane with the agent, Needs you,
+   computer, routines, and library items. Keep the native interactions and
+   status semantics; change only the profile-area surfaces and visual rhythm. */
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] .portal-overview {
+  background: var(--ega-sidebar);
+  color: var(--ega-fg);
+}
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] .portal-overview-inner {
+  padding-inline: 0.875rem;
+  padding-block-end: 0.875rem;
+}
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] .portal-overview-agent {
+  text-align: center;
+  align-items: center;
+}
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] .portal-overview-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] .portal-overview-section-label {
+  color: var(--ega-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] .portal-overview-card {
+  background: var(--ega-card);
+  border: 1px solid var(--ega-border);
+  border-radius: 0.875rem;
+  box-shadow: none;
+}
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] .portal-overview-needs {
+  border-radius: 0.875rem;
+}
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] .portal-overview-filter-chip {
+  border-radius: 999px;
+  color: var(--ega-muted);
+}
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] .portal-overview-filter-chip[aria-pressed="true"] {
+  background: #282828;
+  color: var(--ega-fg);
+  border-color: var(--ega-border);
+}
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] .portal-overview :is(button, [role="button"], [role="switch"]):focus-visible {
+  outline: 2px solid var(--ega-focus);
+  outline-offset: 2px;
+}
+
 `
 
 export default {

@@ -1,5 +1,5 @@
 name: ega-hermes-grok-theme
-version: "0.1.2"
+version: "0.1.3"
 description: "Independent Grok-inspired dark theme for Hermes Desktop, designed for Classic and Redesigned."
 manifest_version: 1
 kind: standalone
