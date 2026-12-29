@@ -103,6 +103,44 @@ const customCSS = `
   border-color: var(--ega-border);
   box-shadow: none;
 }
+/* The portal shell otherwise wins on specificity and paints a square bottom
+   with a spectrum edge. Override just the presentation; keep native input,
+   shortcuts, drag, focus, approvals, and pop-out behavior. */
+:root[data-hermes-theme="ega-grok-dark"][data-shell="portal"] {
+  --portal-skin-window: var(--ega-chat-bg);
+}
+:root[data-hermes-theme="ega-grok-dark"][data-shell="portal"] [data-redesigned-composer] [data-slot="composer-surface"] {
+  border: 1px solid var(--ega-border);
+  border-radius: 1.5rem;
+  box-shadow: none;
+}
+:root[data-hermes-theme="ega-grok-dark"][data-shell="portal"] [data-redesigned-composer] [data-slot="composer-surface"]:focus-within {
+  border-color: #F69BA8;
+}
+:root[data-hermes-theme="ega-grok-dark"][data-shell="portal"] .portal-composer-edge {
+  background: var(--ega-accent);
+  border-radius: 0 0 1.5rem 1.5rem;
+}
+/* The redesign's agent cards expect an image layer (not a plain color).
+   Flat gradients satisfy that contract and preserve native active/hover
+   and busy-state rendering without reimplementing the agent roster. */
+:root[data-hermes-theme="ega-grok-dark"][data-shell="portal"] .portal-sidebar {
+  --portal-sidebar-background: var(--ega-sidebar);
+  --portal-sidebar-agent-fill: linear-gradient(var(--ega-sidebar), var(--ega-sidebar));
+  --portal-sidebar-agent-fill-open: linear-gradient(#282828, #282828);
+  --portal-sidebar-agent-fill-bot: linear-gradient(#282828, #282828);
+  --portal-sidebar-agent-rule: transparent;
+  --portal-sidebar-agent-rule-open: #363636;
+  --portal-sidebar-agent-rule-bot: #363636;
+  --portal-sidebar-agent-radius: 0.75rem;
+  --portal-sidebar-agent-shadow: none;
+  --portal-sidebar-agent-texture-opacity: 0;
+  --portal-sidebar-agent-subtitle: var(--ega-muted);
+  --portal-sidebar-agent-subtitle-open: var(--ega-muted);
+}
+:root[data-hermes-theme="ega-grok-dark"][data-shell="portal"] .portal-sidebar [data-slot="agent-heading"] {
+  border-radius: var(--portal-sidebar-agent-radius);
+}
 :root[data-hermes-theme="ega-grok-dark"] :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="context-menu-content"]) {
   border-radius: 0.875rem;
   background-color: var(--ega-card);

@@ -2,13 +2,13 @@
 
 An independent EGAWILLDOIT theme inspired by the simplicity of messaging apps. Not affiliated with xAI or Nous Research. No proprietary icons, screenshots, branding assets, or private conversation content are included.
 
-## Status (0.1.0 prototype)
+## Status (0.1.1 prototype)
 
 A native Desktop theme registers through @hermes/plugin-sdk and supplies the shared chat palette/CSS plus redesigned portal tokens. It never changes the selected interface or automatically selects a theme. The native app still owns navigation, sessions, messages, tool output, approvals, composer, routing and permissions.
 
-This first increment is a dark visual foundation, not a full Grok Bot replacement. Chat bubbles are a single accessible crimson accent; per-agent accents, an agent-first list and a profile activity panel are future work.
+The dark visual foundation now includes shell-specific rounding for the redesigned composer and flatter, more readable native agent cards. This is not a full Grok Bot replacement. Chat bubbles are a single accessible crimson accent; per-agent accents, an agent-first list and a profile activity panel are future work.
 
-**Validation:** Node contract and accessibility contrast checks pass against a stub SDK. Classic and Redesigned runtime visual acceptance has not yet been performed. Do not claim support has been verified on Hermes 1.1.2 until those checks pass.
+**Validation:** 5 contract/contrast checks and 4 real Chromium CSS fixture checks pass. The fixture recreates selected markup and cascade behavior from Hermes v1.1.2, not the full application. Classic and Redesigned runtime visual acceptance remains unverified, including Windows.
 
 ## Try locally (after reviewing the code)
 
@@ -21,10 +21,15 @@ The old interface is called Classic; the newer interface is called Redesigned. T
 
 ## Development
 
-Node 24, no external npm dependencies.
+Node 24. The plugin itself has no external dependencies; Playwright Core is a development-only browser test dependency.
 
 ```sh
+npm ci
 npm run check
+# Optional: install the pinned Playwright Chromium to run local browser fixtures.
+npx playwright-core install chromium
+npm run test:browser
+# Or use CHROMIUM_PATH to select a locally installed compatible Chromium.
 ```
 
 See [design and acceptance matrix](docs/design.md).

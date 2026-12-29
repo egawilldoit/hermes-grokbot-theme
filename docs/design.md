@@ -39,3 +39,17 @@ Test Windows 11 at 1280×720 and 1920×1080, plus narrow window; then Linux/macO
 ## Security and accessibility
 
 No model/provider/auth/session data read in Phase 1. No network, DOM scripts, store patching, credentials, external assets or config writes. CSS exists through theme registration and is constrained to theme root. All native controls remain visible and keyboard-operable; contrast tests cover five foreground/background pairs. No official affiliation or xAI assets.
+
+### 0.1.1 source and browser evidence
+
+Source baseline: Hermes v1.1.2, commit [d8778557d325ba4ad5c7da02ec9717c7e7b72e66](https://github.com/NousResearch/hermes-agent/tree/d8778557d325ba4ad5c7da02ec9717c7e7b72e66).
+
+- The [theme context](https://github.com/NousResearch/hermes-agent/blob/v1.1.2/apps/desktop/src/themes/context.tsx) sets the root skin identifier and applies/clears customCSS.
+- The [redesigned composer](https://github.com/NousResearch/hermes-agent/blob/v1.1.2/apps/desktop/src/app/redesign/portal-composer.css) applies shell-scoped radius and gradient edge rules with higher specificity than our original shared composer selector.
+- The [portal roster tokens](https://github.com/NousResearch/hermes-agent/blob/v1.1.2/apps/desktop/src/app/redesign/tokens/sidebar.css) and [agent heading stylesheet](https://github.com/NousResearch/hermes-agent/blob/v1.1.2/apps/desktop/src/app/chat/sidebar/portal/portal-sidebar.css) use image layers, distinct active/idle state and texture strength. The theme overrides these tokens locally, without replacing controls.
+
+Local Chromium 161.0.8219.4: before changes, the 2 new redesigned tests failed on 0px bottom radius and unstyled agent card radius respectively. After the changes all 4 fixture tests pass, including stock theme reset, narrow width and native-shaped approval/alert visibility. 5 contract tests also pass.
+
+The fixture deliberately does not run Hermes, the gateway, real messages, or any external provider. It neither proves native Windows rendering nor functional integration. No live app is modified.
+
+Next acceptance: use the [Hermes Desktop Rig](https://hermesagent.com/docs/developer-guide/desktop-rig) with isolated homes and fake model, then a Windows test on both shells. No unverified real-app claim is allowed.
