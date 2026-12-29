@@ -26,15 +26,21 @@ const typography = {
 // transcript hooks serve both shells; portal tokens supplement the redesign.
 // Missing markup on older releases falls back to the native theme palette.
 const customCSS = `
-:root[data-hermes-theme="ega-grok-dark"] {
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]) {
   --ega-chat-bg: #121212;
   --ega-sidebar: #101010;
   --ega-card: #202020;
   --ega-fg: #F6F6F6;
   --ega-muted: #B1B1B1;
-  --ega-accent: #C92338;
+  /* Hermes v1.1.2 names saved per-profile retints <base>-accent-<hex>
+     and exposes a contrast-adjusted solid accent and its matching ink.
+     Let the host choose them; the fallback preserves our base palette. */
+  --ega-accent: var(--dt-primary-solid, #C92338);
+  --ega-accent-ink: var(--dt-primary-solid-foreground, #FFFFFF);
+  --ega-focus: var(--dt-ring, #F69BA8);
   --ega-border: #363636;
-  --composer-width: 48rem;
+  --ega-chat-width: 48rem;
+  --composer-width: var(--ega-chat-width);
   --ui-bg-chrome: var(--ega-chat-bg);
   --ui-bg-sidebar: var(--ega-sidebar);
   --ui-chat-surface-background: var(--ega-chat-bg);
@@ -48,41 +54,57 @@ const customCSS = `
   --ui-row-hover-background: #202020;
   --ui-row-active-background: #282828;
   --portal-raw-accent: var(--ega-accent);
-  --portal-raw-accent-on: #FFFFFF;
-  --portal-raw-accent-ink-dark: #F69BA8;
-  --portal-raw-accent-ink-light: #C92338;
+  --portal-raw-accent-on: var(--ega-accent-ink);
+  --portal-raw-accent-ink-dark: var(--ega-focus);
+  --portal-raw-accent-ink-light: var(--ega-accent);
   --portal-font-body: var(--dt-font-sans);
   --portal-font-display: var(--dt-font-sans);
   --portal-composer-fill: var(--ega-card);
   --portal-composer-cta-fill: var(--ega-accent);
-  --portal-composer-cta-ink: #FFFFFF;
+  --portal-composer-cta-ink: var(--ega-accent-ink);
   --portal-stroke-divider: #282828;
 }
-:root[data-hermes-theme="ega-grok-dark"] [data-slot="aui_thread-content"] {
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]) [data-slot="aui_thread-content"] {
   width: 100%;
-  max-width: 48rem;
+  max-width: var(--ega-chat-width);
   margin-inline: auto;
   padding-inline: clamp(0.5rem, 2vw, 1rem);
   box-sizing: border-box;
 }
-:root[data-hermes-theme="ega-grok-dark"] [data-slot="aui_user-bubble-actions"] {
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]) [data-slot="aui_user-bubble-actions"] {
+  width: fit-content;
+  min-width: 0;
   max-width: min(35rem, 86%);
   margin-inline-start: auto;
+  align-self: flex-end;
 }
-:root[data-hermes-theme="ega-grok-dark"] [data-slot="aui_user-message-root"] .composer-human-message {
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]) [data-slot="aui_user-message-root"] .composer-human-message {
   background: var(--ega-accent);
-  color: #FFFFFF;
+  color: var(--ega-accent-ink);
   border: 1px solid transparent;
   border-radius: 1.125rem;
   padding: 0.65rem 0.85rem;
   box-shadow: none;
   overflow-wrap: anywhere;
 }
-:root[data-hermes-theme="ega-grok-dark"] [data-slot="aui_user-message-root"] .composer-human-message :is(a, .ref) {
-  color: #FFFFFF;
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]) [data-slot="aui_user-message-root"] .composer-human-message :is(a, .ref) {
+  color: var(--ega-accent-ink);
   text-decoration: underline;
 }
-:root[data-hermes-theme="ega-grok-dark"] [data-slot="aui_assistant-message-content"] > .aui-md {
+/* Match the width of file/image rows to the outgoing message, and leave
+   the native pin control its own corner rather than covering the text. */
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]) [data-slot="aui_user-message-attachments"] {
+  width: fit-content;
+  max-width: min(35rem, 86%);
+  margin-inline-start: auto;
+  align-self: flex-end;
+  justify-content: flex-end;
+}
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]) [data-slot="aui_user-message-root"] .composer-human-message:has(~ [data-slot="aui_user-prompt-pin"]) {
+  padding-inline-end: 2rem;
+}
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]) [data-slot="aui_assistant-message-content"] > .aui-md {
+  width: fit-content;
   max-width: min(35rem, 92%);
   min-width: 0;
   box-sizing: border-box;
@@ -93,11 +115,11 @@ const customCSS = `
   padding: 0.65rem 0.85rem;
   overflow-wrap: anywhere;
 }
-:root[data-hermes-theme="ega-grok-dark"] [data-slot="aui_assistant-message-content"] :is(pre, table) {
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]) [data-slot="aui_assistant-message-content"] :is(pre, table) {
   max-width: 100%;
   overflow-x: auto;
 }
-:root[data-hermes-theme="ega-grok-dark"] [data-slot="composer-surface"] {
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]) [data-slot="composer-surface"] {
   border-radius: 1.5rem;
   background-color: var(--ega-card);
   border-color: var(--ega-border);
@@ -106,25 +128,34 @@ const customCSS = `
 /* The portal shell otherwise wins on specificity and paints a square bottom
    with a spectrum edge. Override just the presentation; keep native input,
    shortcuts, drag, focus, approvals, and pop-out behavior. */
-:root[data-hermes-theme="ega-grok-dark"][data-shell="portal"] {
-  --portal-skin-window: var(--ega-chat-bg);
+/* The stage shares this variable between transcript and dock. Change only
+   the comfortable default; existing Wide and Full preferences still win. */
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"]:not([data-portal-reading-width="wide"], [data-portal-reading-width="full"]) {
+  --portal-column-conversation: var(--ega-chat-width);
 }
-:root[data-hermes-theme="ega-grok-dark"][data-shell="portal"] [data-redesigned-composer] [data-slot="composer-surface"] {
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] {
+  --portal-skin-window: var(--ega-chat-bg);
+  --composer-width: var(--portal-column-conversation, var(--ega-chat-width));
+}
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] [data-chat-surface] [data-slot="aui_thread-content"] {
+  max-width: var(--portal-conversation-column, var(--ega-chat-width));
+}
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] [data-redesigned-composer] [data-slot="composer-surface"] {
   border: 1px solid var(--ega-border);
   border-radius: 1.5rem;
   box-shadow: none;
 }
-:root[data-hermes-theme="ega-grok-dark"][data-shell="portal"] [data-redesigned-composer] [data-slot="composer-surface"]:focus-within {
-  border-color: #F69BA8;
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] [data-redesigned-composer] [data-slot="composer-surface"]:focus-within {
+  border-color: var(--ega-focus);
 }
-:root[data-hermes-theme="ega-grok-dark"][data-shell="portal"] .portal-composer-edge {
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] .portal-composer-edge {
   background: var(--ega-accent);
   border-radius: 0 0 1.5rem 1.5rem;
 }
 /* The redesign's agent cards expect an image layer (not a plain color).
    Flat gradients satisfy that contract and preserve native active/hover
    and busy-state rendering without reimplementing the agent roster. */
-:root[data-hermes-theme="ega-grok-dark"][data-shell="portal"] .portal-sidebar {
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] .portal-sidebar {
   --portal-sidebar-background: var(--ega-sidebar);
   --portal-sidebar-agent-fill: linear-gradient(var(--ega-sidebar), var(--ega-sidebar));
   --portal-sidebar-agent-fill-open: linear-gradient(#282828, #282828);
@@ -138,15 +169,15 @@ const customCSS = `
   --portal-sidebar-agent-subtitle: var(--ega-muted);
   --portal-sidebar-agent-subtitle-open: var(--ega-muted);
 }
-:root[data-hermes-theme="ega-grok-dark"][data-shell="portal"] .portal-sidebar [data-slot="agent-heading"] {
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] .portal-sidebar [data-slot="agent-heading"] {
   border-radius: var(--portal-sidebar-agent-radius);
 }
-:root[data-hermes-theme="ega-grok-dark"] :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="context-menu-content"]) {
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]) :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="context-menu-content"]) {
   border-radius: 0.875rem;
   background-color: var(--ega-card);
   border-color: var(--ega-border);
 }
-:root[data-hermes-theme="ega-grok-dark"] [data-tour="sessions-sidebar"] .row-hover {
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]) [data-tour="sessions-sidebar"] .row-hover {
   border-radius: 0.75rem;
 }
 `
