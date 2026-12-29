@@ -20,6 +20,15 @@ html {font-family:system-ui; font-size:16px; background:#121212; color:#eee}
 body {margin:0; display:flex; min-width:0; height:100vh;}
 aside {width: min(260px, 32vw); flex:none; padding:10px; box-sizing:border-box;}
 main {flex:1; min-width:0; display:flex; flex-direction:column;}
+button[data-roster-key] {display:flex; align-items:center; width:100%; min-height:40px; border:0; border-radius:6px; background:#151515; color:#eee; padding:4px;}
+button[data-roster-key]:focus-visible {outline:1px solid gray;}
+.portal-overview {width:300px; max-width:100%; box-sizing:border-box; background:#262a33; color:#eee;}
+.portal-overview-inner {padding:6px;}
+.portal-overview-card, .portal-overview-needs {border:0; background:#303646; border-radius:4px; padding:6px;}
+.portal-overview-agent {text-align:start;}
+.portal-overview-filter-chip {background:transparent; border:1px solid #555; color:#eee; border-radius:4px;}
+.portal-overview-review {border:1px solid #555;}
+
 :root[data-shell='portal'] {--portal-column-conversation:60rem; --portal-column-conversation-gutter:1rem;}
 :root[data-shell='portal'][data-portal-reading-width='wide'] {--portal-column-conversation:75rem;}
 :root[data-shell='portal'][data-portal-reading-width='full'] {--portal-column-conversation:100%;}
@@ -45,7 +54,7 @@ main {flex:1; min-width:0; display:flex; flex-direction:column;}
 `
 const fixture = portal => `<html class="dark" data-hermes-theme="ega-grok-dark" ${portal ? 'data-shell="portal" data-custom-skin' : ''}>
 <head><style>${stock}</style><style>${css}</style></head><body>
-<aside ${portal ? 'class="portal-sidebar"' : 'data-tour="sessions-sidebar"'}>${portal ? '<div data-slot="agent-heading"><button>Idle agent</button></div><div data-slot="agent-heading" data-active-agent><button>Active agent</button></div>' : '<div class="row-hover"><button>Idle agent</button></div>'}</aside>
+<aside ${portal ? 'class="portal-sidebar"' : 'data-tour="sessions-sidebar"'}>${portal ? '<div data-slot="agent-heading"><button>Idle agent</button></div><div data-slot="agent-heading" data-active-agent><button>Active agent</button></div>' : '<div class="row-hover"><button>Idle agent</button></div><button data-roster-key="local:qa-agent" draggable="true"><span aria-label="Working">●</span><span>QA Agent</span></button>'}</aside>
 <main data-chat-surface><div data-slot="aui_thread-content"><div data-slot="aui_user-message-root"><div data-slot="aui_user-bubble-actions"><div class="composer-human-message">Synthetic message <a href="#fixture">link</a></div><button data-slot="aui_user-prompt-pin" aria-label="Pin message">Pin</button></div></div>
 <div data-slot="aui_assistant-message-content"><div class="aui-md">This is a local test response.</div><button data-slot="tool-approval-inline">Approve test</button><div role="alert">Synthetic warning</div></div></div>
 <div data-slot="composer-dock" ${portal ? 'data-redesigned-composer' : ''}><div data-slot="composer-root"><div data-slot="composer-surface"><input aria-label="Message" /><button>Send</button>${portal ? '<div class="portal-composer-edge" aria-hidden="true"></div>' : ''}</div></div></div>
@@ -165,4 +174,44 @@ test('Redesigned composer and transcript align in compact, wide, and full readin
       assert.ok(Math.abs(thread.width-dock.width)<=11,mode+' composer '+dock.width+' vs '+thread.width)
     }
   } finally { await page.close() }
+})
+
+test('Classic bot rows get messaging-app geometry without changing status or keyboard behavior', async () => {
+  const page=await open(false,1280)
+  try {
+    const row=page.locator('[data-roster-key]')
+    assert.equal(await style(page,'[data-roster-key]','border-top-left-radius'),'12px')
+    assert.ok((await row.boundingBox()).height>=52)
+    assert.equal(await row.getAttribute('draggable'),'true')
+    assert.equal(await row.getByLabel('Working').isVisible(),true)
+    await row.focus()
+    assert.equal(await style(page,'[data-roster-key]','outline-color'),'rgb(246, 155, 168)')
+    await page.evaluate(()=>document.documentElement.dataset.hermesTheme='other')
+    assert.equal(await style(page,'[data-roster-key]','border-top-left-radius'),'6px')
+  } finally { await page.close() }
+})
+test('Redesigned native Overview looks like the chat profile without covering controls', async () => {
+  const page=await open(true,1440)
+  try {
+    await page.evaluate(()=>{
+      const pane=document.createElement('section')
+      pane.className='portal-overview'
+      pane.setAttribute('aria-label','Overview')
+      pane.innerHTML='<div class="portal-overview-inner"><header class="portal-overview-agent" data-section="agent"><h2 class="portal-overview-name">QA Agent</h2><p class="portal-overview-status" aria-live="polite">Working</p></header><section class="portal-overview-section" data-section="needs"><h3>Needs you</h3><div class="portal-overview-needs"><div class="portal-overview-need"><button class="portal-overview-review" type="button">Review</button></div></div></section><section class="portal-overview-section" data-section="routines"><h3>Routines</h3><button class="portal-overview-add" type="button">New routine</button><div class="portal-overview-card"><button class="portal-overview-row-main" type="button">Read digest</button></div></section><section class="portal-overview-section" data-section="items"><h3>Library</h3><div class="portal-overview-item-filters"><button class="portal-overview-filter-chip" aria-pressed="true">All</button><button class="portal-overview-filter-chip" aria-pressed="false">Files</button></div><div class="portal-overview-card"><button class="portal-overview-row" type="button">Sample file</button></div></section></div>'
+      document.body.append(pane)
+    })
+    const overview=page.getByRole('region',{name:'Overview'})
+    assert.equal(await style(page,'.portal-overview','background-color'),'rgb(16, 16, 16)')
+    assert.equal(await style(page,'.portal-overview-agent','text-align'),'center')
+    assert.equal(await style(page,'[data-section="routines"] .portal-overview-card','border-top-left-radius'),'14px')
+    assert.equal(await style(page,'.portal-overview-filter-chip[aria-pressed="true"]','background-color'),'rgb(40, 40, 40)')
+    assert.equal(await overview.getByText('Working').isVisible(),true)
+    for (const name of ['Review','New routine','Read digest','Sample file','All','Files']) assert.equal(await overview.getByRole('button',{name,exact:true}).isVisible(),true)
+    const review=overview.getByRole('button',{name:'Review'})
+    await review.focus()
+    assert.equal(await style(page,'.portal-overview-review','outline-color'),'rgb(246, 155, 168)')
+    await page.evaluate(()=>document.documentElement.dataset.hermesTheme='other')
+    assert.equal(await style(page,'.portal-overview','background-color'),'rgb(38, 42, 51)')
+    assert.equal(await style(page,'.portal-overview-filter-chip[aria-pressed="true"]','background-color'),'rgba(0, 0, 0, 0)')
+  } finally {await page.close()}
 })

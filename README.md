@@ -2,13 +2,13 @@
 
 An independent EGAWILLDOIT theme inspired by the simplicity of messaging apps. Not affiliated with xAI or Nous Research. No proprietary icons, screenshots, branding assets, or private conversation content are included.
 
-## Status (0.1.2 prototype)
+## Status (0.1.3 prototype)
 
 A native Desktop theme registers through @hermes/plugin-sdk and supplies the shared chat palette/CSS plus redesigned portal tokens. It never changes the selected interface or automatically selects a theme. The native app still owns navigation, sessions, messages, tool output, approvals, composer, routing and permissions.
 
-The dark visual foundation now includes shell-specific rounding for the redesigned composer and flatter, more readable native agent cards. This is not a full Grok Bot replacement. Chat bubbles default to crimson and now follow Hermes’ native saved or previewed accent when you choose one per agent. They hug short messages and remain bounded on long ones. The redesigned transcript and composer share a 768px comfortable reading width; Wide and Full are still honored. A dedicated agent-first list and profile activity panel are future work.
+The dark visual foundation now includes shell-specific rounding for the redesigned composer and flatter, more readable native agent cards. This is not a full Grok Bot replacement. Chat bubbles default to crimson and now follow Hermes’ native saved or previewed accent when you choose one per agent. They hug short messages and remain bounded on long ones. The redesigned transcript and composer share a 768px comfortable reading width; Wide and Full are still honored. Classic’s native bot roster now uses softer 52px rows and keyboard focus. Redesigned’s existing Overview pane is styled as a dark chat profile with rounded routine/library cards and pill filters, keeping the native Needs you, computer, and controls. Open the built-in right Overview pane to use it; Classic retains its native Routines tile. No separate replacement profile UI has been added.
 
-**Validation:** 5 contract/contrast checks and 7 real Chromium CSS fixture checks pass. The fixture recreates selected markup and cascade behavior from Hermes v1.1.2, not the full application. Classic and Redesigned runtime visual acceptance remains unverified, including Windows.
+**Validation:** 5 contract/contrast checks and 9 real Chromium CSS fixture checks pass. The fixture recreates selected markup and cascade behavior from Hermes v1.1.2, not the full application. Classic and Redesigned runtime visual acceptance remains unverified, including Windows.
 
 ## Try locally (after reviewing the code)
 
@@ -18,6 +18,11 @@ The dark visual foundation now includes shell-specific rounding for the redesign
 4. Change back to any other theme to restore stock presentation. Disable the plugin to remove its contribution.
 
 The old interface is called Classic; the newer interface is called Redesigned. The Python web dashboard has a separate SDK and is not supported by this desktop plugin.
+
+## Agent roster and profile panel
+
+- **Redesigned:** open the existing Overview pane on the right of the chat. It already includes the selected agent, needs-attention items, its screen, routines, and files. The theme restyles the existing pane, not a duplicate.
+- **Classic:** use the native Bots tab and the native Routines tile. The theme rounds and sizes real agent rows without changing canonical chat routing or pin, status, search, or drag functionality.
 
 ## Agent colors
 
