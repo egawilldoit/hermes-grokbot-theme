@@ -1,0 +1,96 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import vm from 'node:vm'
+import { chromium } from 'playwright-core'
+
+// Reduced, synthetic DOM exercising selectors observed in Hermes v1.1.2.
+// This is a browser CSS regression test, NOT a full Hermes runtime test.
+const source = await readFile(new URL('../../desktop/plugin.js', import.meta.url), 'utf8')
+const sandbox = vm.createContext({})
+const sdk = new vm.SyntheticModule(['THEMES_AREA'], function () { this.setExport('THEMES_AREA', 'themes') }, { context: sandbox })
+const module = new vm.SourceTextModule(source, { context: sandbox })
+await module.link(name => { assert.equal(name, '@hermes/plugin-sdk'); return sdk })
+await module.evaluate()
+let css
+module.namespace.default.register({register: item => { css = item.data.customCSS }})
+const browser = await chromium.launch({headless: true, ...(process.env.CHROMIUM_PATH ? {executablePath: process.env.CHROMIUM_PATH} : {})})
+const stock = `
+html {font-family:system-ui; font-size:16px; background:#121212; color:#eee}
+body {margin:0; display:flex; min-width:0; height:100vh;}
+aside {width: min(260px, 32vw); flex:none; padding:10px; box-sizing:border-box;}
+main {flex:1; min-width:0; display:flex; flex-direction:column;}
+[data-slot='aui_thread-content'] {flex:1; min-width:0;}
+[data-slot='aui_user-bubble-actions'] {position:relative; width:100%;}
+.composer-human-message {background:#444; color:white; padding:10px;}
+.aui-md {padding:8px; background:transparent;}
+[data-slot='composer-surface'] {padding:8px; border:1px solid #777; border-radius:2px; position:relative;}
+[data-tour='sessions-sidebar'] .row-hover {border-radius:2px;}
+:root[data-shell='portal'] [data-redesigned-composer] [data-slot='composer-surface'] {
+  border-width:0; border-radius:12px 12px 0 0;
+}
+:root.dark[data-shell='portal'] [data-redesigned-composer] [data-slot='composer-surface'] {box-shadow:0 1px 5px #888}
+:root[data-shell='portal'] .portal-composer-edge {position:absolute; inset:auto 0 0; height:2px; background:linear-gradient(90deg, blue, red, yellow);}
+:root[data-shell='portal'] .portal-sidebar {--portal-sidebar-agent-fill:linear-gradient(black,blue); --portal-sidebar-agent-fill-open:linear-gradient(blue,purple); --portal-sidebar-agent-texture-opacity:.9;}
+.portal-sidebar [data-slot='agent-heading'] {padding:8px; border-radius:2px; background:var(--portal-sidebar-agent-fill);}
+.portal-sidebar [data-slot='agent-heading'][data-active-agent] {background:var(--portal-sidebar-agent-fill-open);}
+`
+const fixture = portal => `<html class="dark" data-hermes-theme="ega-grok-dark" ${portal ? 'data-shell="portal" data-custom-skin' : ''}>
+<head><style>${stock}</style><style>${css}</style></head><body>
+<aside ${portal ? 'class="portal-sidebar"' : 'data-tour="sessions-sidebar"'}>${portal ? '<div data-slot="agent-heading"><button>Idle agent</button></div><div data-slot="agent-heading" data-active-agent><button>Active agent</button></div>' : '<div class="row-hover"><button>Idle agent</button></div>'}</aside>
+<main><div data-slot="aui_thread-content"><div data-slot="aui_user-message-root"><div data-slot="aui_user-bubble-actions"><div class="composer-human-message">Synthetic message</div></div></div>
+<div data-slot="aui_assistant-message-content"><div class="aui-md">This is a local test response.</div><button data-slot="tool-approval-inline">Approve test</button><div role="alert">Synthetic warning</div></div></div>
+<div ${portal ? 'data-redesigned-composer' : ''}><div data-slot="composer-root"><div data-slot="composer-surface"><input aria-label="Message" /><button>Send</button>${portal ? '<div class="portal-composer-edge" aria-hidden="true"></div>' : ''}</div></div></div>
+</main></body></html>`
+async function open(portal, width=1280) {
+  const page = await browser.newPage({viewport:{width,height:720}})
+  await page.setContent(fixture(portal))
+  return page
+}
+const style = (page, selector, property) => page.locator(selector).evaluate((el, p) => getComputedStyle(el).getPropertyValue(p).trim(), property)
+
+test.after(async () => browser.close())
+test('Classic keeps rounded native composer and visible safety controls', async () => {
+  const page = await open(false)
+  try {
+    assert.equal(await style(page, '[data-slot="composer-surface"]', 'border-bottom-left-radius'), '24px')
+    assert.equal(await style(page, '.row-hover', 'border-top-left-radius'), '12px')
+    assert.equal(await page.getByRole('button',{name:'Approve test'}).isVisible(), true)
+    assert.equal(await page.getByRole('alert').isVisible(), true)
+  } finally { await page.close() }
+})
+test('Redesigned composer overrides stock square bottom and multicolor edge', async () => {
+  const page = await open(true)
+  try {
+    assert.equal(await style(page, '[data-slot="composer-surface"]', 'border-bottom-left-radius'), '24px')
+    assert.equal(await style(page, '[data-slot="composer-surface"]', 'border-bottom-width'), '1px')
+    assert.equal(await style(page, '.portal-composer-edge', 'background-image'), 'none')
+    assert.equal(await style(page, '.portal-composer-edge', 'background-color'), 'rgb(201, 35, 56)')
+    await page.getByRole('textbox',{name:'Message'}).focus()
+    assert.equal(await style(page, '[data-slot="composer-surface"]', 'border-top-color'), 'rgb(246, 155, 168)')
+  } finally { await page.close() }
+})
+test('Redesigned roster has distinct flat selected and idle cards', async () => {
+  const page = await open(true)
+  try {
+    const idle = '[data-slot="agent-heading"]:not([data-active-agent])'
+    const active = '[data-slot="agent-heading"][data-active-agent]'
+    assert.equal(await style(page, idle, 'border-top-left-radius'), '12px')
+    assert.match(await style(page, idle, 'background-image'), /rgb\(16, 16, 16\)/)
+    assert.match(await style(page, active, 'background-image'), /rgb\(40, 40, 40\)/)
+    assert.equal(await style(page,'.portal-sidebar','--portal-sidebar-agent-texture-opacity'), '0')
+  } finally { await page.close() }
+})
+test('Both shells stay scoped, including a narrow window', async () => {
+  for (const portal of [false,true]) {
+    const page = await open(portal,390)
+    try {
+      assert.equal(await page.getByRole('button',{name:'Approve test'}).isVisible(),true)
+      assert.equal(await page.getByRole('textbox',{name:'Message'}).isVisible(),true)
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth))
+      await page.evaluate(()=>document.documentElement.dataset.hermesTheme='stock')
+      assert.equal(await style(page, '[data-slot="composer-surface"]', 'border-bottom-left-radius'), portal ? '0px' : '2px')
+      assert.equal(await style(page,'.composer-human-message','background-color'),'rgb(68, 68, 68)')
+    } finally { await page.close() }
+  }
+})
