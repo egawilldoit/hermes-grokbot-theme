@@ -1,0 +1,1 @@
+{"name":"ega-hermes-grok-theme","version":"0.1.0","private":true,"type":"module","scripts":{"test":"node --experimental-vm-modules --disable-warning=ExperimentalWarning --test tests/*.test.mjs","check":"node --check desktop/plugin.js && npm test"}}
