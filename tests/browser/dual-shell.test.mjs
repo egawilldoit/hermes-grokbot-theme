@@ -1,19 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import vm from 'node:vm'
 import { chromium } from 'playwright-core'
+import { loadPlugin, register } from '../load-plugin.mjs'
 
 // Reduced, synthetic DOM exercising selectors observed in Hermes v1.1.2.
 // This is a browser CSS regression test, NOT a full Hermes runtime test.
-const source = await readFile(new URL('../../desktop/plugin.js', import.meta.url), 'utf8')
-const sandbox = vm.createContext({})
-const sdk = new vm.SyntheticModule(['THEMES_AREA'], function () { this.setExport('THEMES_AREA', 'themes') }, { context: sandbox })
-const module = new vm.SourceTextModule(source, { context: sandbox })
-await module.link(name => { assert.equal(name, '@hermes/plugin-sdk'); return sdk })
-await module.evaluate()
-let css
-module.namespace.default.register({register: item => { css = item.data.customCSS }})
+const css = register(await loadPlugin()).find(entry => entry.area === 'themes').data.customCSS
 const browser = await chromium.launch({headless: true, ...(process.env.CHROMIUM_PATH ? {executablePath: process.env.CHROMIUM_PATH} : {})})
 const stock = `
 html {font-family:system-ui; font-size:16px; background:#121212; color:#eee}
@@ -67,13 +59,21 @@ const fixture = portal => `<html class="dark" data-hermes-theme="ega-grok-dark" 
 <head><style>${stock}</style><style>${css}</style></head><body>
 <aside ${portal ? 'class="portal-sidebar"' : 'data-tour="sessions-sidebar"'}>${portal ? '<div data-slot="agent-heading"><button class="portal-agent-chat"><span class="portal-agent-avatar"></span>Idle agent</button><button class="portal-agent-collapse" aria-label="Expand idle agent">+</button></div><div data-slot="agent-heading" data-active-agent><button class="portal-agent-chat"><span class="portal-agent-avatar"></span>Active agent</button><button class="portal-agent-collapse" aria-label="Expand active agent">+</button></div><button class="portal-session-row">Saved conversation</button>' : '<div class="row-hover"><button>Idle agent</button></div><button data-roster-key="local:qa-agent" draggable="true"><span aria-label="Working">●</span><span>QA Agent</span></button>'}</aside>
 <main data-chat-surface><div data-slot="aui_thread-content"><div data-slot="aui_user-message-root"><div data-slot="aui_user-bubble-actions"><div class="composer-human-message">Synthetic message <a href="#fixture">link</a></div><button data-slot="aui_user-prompt-pin" aria-label="Pin message">Pin</button></div></div>
-<div data-slot="aui_assistant-message-content"><div class="aui-md">This is a local test response.</div><button data-slot="tool-approval-inline">Approve test</button><div role="alert">Synthetic warning</div></div></div>
+<div data-slot="aui_assistant-message-content"><div class="aui-md">This is a local test response with <a href="#fixture">a link</a>.</div><button data-slot="tool-approval-inline">Approve test</button><div role="alert">Synthetic warning</div></div></div>
 <div data-slot="composer-dock" ${portal ? 'data-redesigned-composer' : ''}><div data-slot="composer-root"><div data-slot="composer-surface"><input aria-label="Message" /><button>Send</button>${portal ? '<div class="portal-composer-edge" aria-hidden="true"></div>' : ''}</div></div></div>
 </main></body></html>`
 async function open(portal, width=1280) {
-  const page = await browser.newPage({viewport:{width,height:720}})
+  const page = await browser.newPage({viewport:{width,height:720}, reducedMotion:'reduce'})
   await page.setContent(fixture(portal))
   return page
+}
+// Sent messages are grey, with 5% of whichever accent Hermes supplies.
+const bubble = rgb => { const [r, g, b] = rgb.match(/\d+/g).map(v => Number(v) * .05 + 60 * .95); return [r, g, b] }
+const assertBubble = async (page, accent) => {
+  const raw = await style(page, '.composer-human-message', 'background-color')
+  const scale = raw.startsWith('color(') ? 255 : 1
+  const got = raw.replace(/^color\(srgb|^rgb\(/, '').match(/[\d.]+/g).slice(0, 3).map(v => Number(v) * scale)
+  bubble(accent).forEach((v, i) => assert.ok(Math.abs(v - got[i]) <= 1, `${raw} vs ${accent}`))
 }
 const style = (page, selector, property) => page.locator(selector).evaluate((el, p) => getComputedStyle(el).getPropertyValue(p).trim(), property)
 
@@ -90,10 +90,10 @@ test('Classic keeps rounded native composer and visible safety controls', async 
 test('Redesigned composer overrides stock square bottom and multicolor edge', async () => {
   const page = await open(true)
   try {
-    assert.equal(await style(page, '[data-slot="composer-surface"]', 'border-bottom-left-radius'), '24px')
+    assert.equal(await style(page, '[data-slot="composer-surface"]', 'border-bottom-left-radius'), '28px')
     assert.equal(await style(page, '[data-slot="composer-surface"]', 'border-bottom-width'), '1px')
     assert.equal(await style(page, '.portal-composer-edge', 'background-image'), 'none')
-    assert.equal(await style(page, '.portal-composer-edge', 'background-color'), 'rgb(0, 0, 242)')
+    assert.equal(await style(page, '.portal-composer-edge', 'background-color'), 'rgba(0, 0, 0, 0)')
     await page.getByRole('textbox',{name:'Message'}).focus()
     assert.equal(await style(page, '[data-slot="composer-surface"]', 'border-top-color'), 'rgb(133, 133, 255)')
   } finally { await page.close() }
@@ -134,8 +134,8 @@ test('Classic follows the host per-profile accent without losing its layout', as
         root.style.setProperty('--dt-primary-solid-foreground','#fcfcfc')
         root.style.setProperty('--dt-ring','#a1d0ef')
       },{id,color})
-      assert.equal(await style(page,'.composer-human-message','background-color'),expected)
-      assert.equal(await style(page,'.composer-human-message a','color'),'rgb(252, 252, 252)')
+      await assertBubble(page, expected)
+      assert.equal(await style(page,'.composer-human-message a','color'),'rgb(246, 246, 246)')
       assert.equal(await style(page,'[data-slot="composer-surface"]','border-bottom-left-radius'),'24px')
     }
     await page.evaluate(()=>document.documentElement.dataset.hermesTheme='ega-grok-dark-unrelated')
@@ -156,16 +156,16 @@ test('Redesigned follows the native shell accent even when a profile retint disa
       root.style.setProperty('--portal-custom-on','#0b0b24')
       root.style.setProperty('--portal-custom-dark','#f0cf55')
     })
-    for (const [accent,fill,ink,ring] of [
-      ['', 'rgb(0, 0, 242)', 'rgb(242, 242, 242)', 'rgb(133, 133, 255)'],
-      ['cyan','rgb(0, 242, 242)','rgb(11, 11, 36)','rgb(0, 242, 242)'],
-      ['green','rgb(8, 107, 54)','rgb(242, 242, 242)','rgb(63, 214, 138)'],
-      ['custom','rgb(240, 207, 85)','rgb(11, 11, 36)','rgb(240, 207, 85)']
+    for (const [accent,fill,ring] of [
+      ['', 'rgb(0, 0, 242)', 'rgb(133, 133, 255)'],
+      ['cyan','rgb(0, 242, 242)','rgb(0, 242, 242)'],
+      ['green','rgb(8, 107, 54)','rgb(63, 214, 138)'],
+      ['custom','rgb(240, 207, 85)','rgb(240, 207, 85)']
     ]) {
       await page.evaluate(accent=>{ if(accent) document.documentElement.dataset.portalAccent=accent; else delete document.documentElement.dataset.portalAccent },accent)
-      assert.equal(await style(page,'.composer-human-message','background-color'),fill)
-      assert.equal(await style(page,'.composer-human-message a','color'),ink)
-      assert.equal(await style(page,'.portal-composer-edge','background-color'),fill)
+      await assertBubble(page, fill)
+      assert.equal(await style(page,'.composer-human-message a','color'),'rgb(246, 246, 246)')
+      assert.equal(await style(page,'.aui-md a','color'),ring)
       await page.getByRole('textbox',{name:'Message'}).focus()
       assert.equal(await style(page,'[data-slot="composer-surface"]','border-top-color'),ring)
     }
@@ -250,7 +250,7 @@ test('Redesigned native Overview looks like the chat profile without covering co
     const overview=page.getByRole('region',{name:'Overview'})
     assert.equal(await style(page,'.portal-overview','background-color'),'rgb(16, 16, 16)')
     assert.equal(await style(page,'.portal-overview-agent','text-align'),'center')
-    assert.equal(await style(page,'[data-section="routines"] .portal-overview-card','border-top-left-radius'),'14px')
+    assert.equal(await style(page,'[data-section="routines"] .portal-overview-card','border-top-left-radius'),'16px')
     assert.equal(await style(page,'.portal-overview-filter-chip[aria-pressed="true"]','background-color'),'rgb(40, 40, 40)')
     assert.equal(await overview.getByText('Working').isVisible(),true)
     for (const name of ['Review','New routine','Read digest','Sample file','All','Files']) assert.equal(await overview.getByRole('button',{name,exact:true}).isVisible(),true)
@@ -261,4 +261,33 @@ test('Redesigned native Overview looks like the chat profile without covering co
     assert.equal(await style(page,'.portal-overview','background-color'),'rgb(38, 42, 51)')
     assert.equal(await style(page,'.portal-overview-filter-chip[aria-pressed="true"]','background-color'),'rgba(0, 0, 0, 0)')
   } finally {await page.close()}
+})
+
+test('Bot pictures become faces in both shells, while photos and other themes keep theirs', async () => {
+  for (const portal of [false, true]) {
+    const page = await open(portal)
+    try {
+      await page.evaluate(() => {
+        const orb = (id, attrs, body) => `<button><span id="${id}" class="portal-agent-orb" style="display:inline-flex;width:40px;height:40px" ${attrs}>${body}</span></button>`
+        const art = '<span class="portal-agent-orb-art" style="background-image:url(data:,sheet)"></span><span class="portal-agent-orb-tint"></span>'
+        document.querySelector('aside').insertAdjacentHTML('beforeend',
+          orb('a', 'data-avatar-index="30" data-mask="red"', art) + orb('b', 'data-avatar-index="142" data-mask="green"', art) +
+          orb('c', 'data-avatar-index="30" data-mask="red" data-inverted="true"', art) + orb('photo', 'data-mask="red"', '<img alt="" class="portal-agent-orb-photo">'))
+      })
+      assert.equal(await style(page, '#a', 'background-color'), 'rgb(255, 69, 80)')
+      assert.equal(await style(page, '#b', 'background-color'), 'rgb(31, 196, 107)')
+      assert.equal(await style(page, '#c', 'background-color'), 'rgb(244, 244, 244)')
+      const shape = id => style(page, id, 'mask-image')
+      assert.match(await shape('#a'), /svg/)
+      assert.notEqual(await shape('#a'), await shape('#b'))
+      assert.match(await style(page, '#a > .portal-agent-orb-art', 'background-image'), /svg/)
+      assert.equal(await shape('#photo'), 'none')
+      await page.locator('#a').hover()
+      assert.equal(await style(page, '#a > .portal-agent-orb-art', 'animation-name'), 'none')
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      assert.equal(await style(page, '#a > .portal-agent-orb-art', 'animation-name'), 'ega-blink')
+      await page.evaluate(() => document.documentElement.dataset.hermesTheme = 'stock')
+      assert.equal(await shape('#a'), 'none')
+    } finally { await page.close() }
+  }
 })
