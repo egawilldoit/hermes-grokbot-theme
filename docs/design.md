@@ -80,3 +80,33 @@ The owner confirmed the v0.1.3 chat applied in the actual Windows redesigned int
 The [sidebar style store](https://github.com/NousResearch/hermes-agent/blob/d8778557d325ba4ad5c7da02ec9717c7e7b72e66/apps/desktop/src/store/portal-sidebar-style.ts) preserves Cards, Slim and Rows; the [sidebar tokens](https://github.com/NousResearch/hermes-agent/blob/d8778557d325ba4ad5c7da02ec9717c7e7b72e66/apps/desktop/src/app/redesign/tokens/sidebar.css) expose the avatar and padding sizes. Improve responsive avatar dimensions to 40, 32, and 28 px respectively at desktop width; smaller windows retain space for controls. Rounded chat rows and flat agent cards keep the native selection, expand/collapse, grouping, search, pin and drag behavior. No full roster replacement, color-setting writes, or new runtime dependency.
 
 Red: the native-shell accent test observed forced crimson, avatar test observed only 32 px in Cards, and base palette/focus expectations failed. Green: 6 contract + 11 Chromium fixture tests pass, including conflicting profile retints, native accent swatches, bright accent contrasting text, three distinct sidebar densities, narrow-width and existing control visibility. Windows acceptance of v0.1.4 remains pending.
+
+### 0.2.0 Bot chats sidebar
+
+The owner supplied a second reference: a flat messaging list with a pinned bot on top, grey sent bubbles and a compact profile. Theme CSS cannot add previews to the Redesigned sidebar, so this release registers one documented `panes` contribution docked with the native `sessions` pane. The native sidebar is never replaced or hidden.
+
+- Data: `profiles.list` through `host.requestProfile`, once per reachable machine, every 30 seconds and after `sessions.changed`. A preview is the `canonical_session` one, never `last_session`, so it always matches what a click opens.
+- When Hermes has folded the sidebar away in a small window, the navigation entry shows the same list as a page.
+- Opening: the Bot Chat is looked up by exact title at click time. If the bot is known to have one and it cannot be confirmed, opening is refused rather than creating a second. Creation is single-flight, and a chat created elsewhere at the same moment wins.
+- Phase 1's "no session data read" rule no longer applies to this pane. It still has no network, storage or DOM access of its own; its only stored value is that the tab was shown once.
+- The guard against hiding controls now checks the CSS applied to Hermes. The pane may hide parts of its own rows, such as the idle dot.
+- Link text in replies uses the light accent ink, because the solid blue was hard to read on a dark card.
+
+Not verified: the native Windows app, and more than one machine outside unit tests.
+
+### 0.3.0 Faces and one finish
+
+The owner asked for characters like their reference and a smoother, better organized theme.
+
+- Faces are CSS over the native `AgentOrb`, which publishes `data-avatar-index`, `data-mask` and `data-inverted`. The last digit of the index picks one of ten generated outlines. No setting is written, photos have no index and are untouched, and other themes keep the stock pictures. Classic's own Bots tab draws its own characters and keeps them.
+- Corners, hairlines, surface light, shadows, type weights and motion are defined once (`finishCSS`) and applied through the redesign's tokens. Mona Sans is the font already bundled with Hermes.
+- The colored line under the composer is replaced by an accent focus border and glow. Links, focus, buttons and counts still follow the user's accent.
+- Agent cards keep their outline as a neutral hairline.
+- Only hover and an active turn animate. `prefers-reduced-motion` disables all of it.
+
+### 0.4.0 Side threads
+
+- A bot's row always opens its main Bot Chat, whichever thread was open before. Side threads sit under the bot, closed by default, behind an arrow shown when `profiles.list` reports one (`last_session`). They open by themselves only while one of them is on screen.
+- `session.list` answers running chats (`scope: live`) and closed ones (`scope: stored`) separately, so both are read. Reading only the default hides most threads after a restart. Lists load on demand, not on every roster poll.
+- The main chat, scheduled runs, helper-agent runs and empty drafts are left out. All chats still shows everything Hermes lists.
+- A thread opens in the bot's workspace under its own title, never the Bot Chat title.
