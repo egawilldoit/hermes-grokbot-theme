@@ -2,13 +2,13 @@
 
 An independent EGAWILLDOIT theme inspired by the simplicity of messaging apps. Not affiliated with xAI or Nous Research. No proprietary icons, screenshots, branding assets, or private conversation content are included.
 
-## Status (0.1.3 prototype)
+## Status (0.1.4 prototype)
 
 A native Desktop theme registers through @hermes/plugin-sdk and supplies the shared chat palette/CSS plus redesigned portal tokens. It never changes the selected interface or automatically selects a theme. The native app still owns navigation, sessions, messages, tool output, approvals, composer, routing and permissions.
 
-The dark visual foundation now includes shell-specific rounding for the redesigned composer and flatter, more readable native agent cards. This is not a full Grok Bot replacement. Chat bubbles default to crimson and now follow Hermes’ native saved or previewed accent when you choose one per agent. They hug short messages and remain bounded on long ones. The redesigned transcript and composer share a 768px comfortable reading width; Wide and Full are still honored. Classic’s native bot roster now uses softer 52px rows and keyboard focus. Redesigned’s existing Overview pane is styled as a dark chat profile with rounded routine/library cards and pill filters, keeping the native Needs you, computer, and controls. Open the built-in right Overview pane to use it; Classic retains its native Routines tile. No separate replacement profile UI has been added.
+The dark visual foundation now includes shell-specific rounding for the redesigned composer and flatter, more readable native agent cards. This is not a full Grok Bot replacement. Chat bubbles and the composer follow Hermes’ own accent controls: the Redesigned shell’s native swatch/custom color, or the Classic profile theme accent. The default seed is Hermes blue, not forced crimson. They hug short messages and remain bounded on long ones. The redesigned transcript and composer share a 768px comfortable reading width; Wide and Full are still honored. Classic’s native bot roster uses softer 52px rows and keyboard focus. Redesigned’s Cards, Slim and Rows retain their native behavior and distinct density, with larger responsive avatars and rounded chat rows. Redesigned’s existing Overview pane is styled as a dark chat profile with rounded routine/library cards and pill filters, keeping the native Needs you, computer, and controls. Open the built-in right Overview pane to use it; Classic retains its native Routines tile. No separate replacement profile UI has been added.
 
-**Validation:** 5 contract/contrast checks and 9 real Chromium CSS fixture checks pass. The fixture recreates selected markup and cascade behavior from Hermes v1.1.2, not the full application. Classic and Redesigned runtime visual acceptance remains unverified, including Windows.
+**Validation:** 6 contract/contrast checks and 11 real Chromium CSS fixture checks pass. The fixture recreates selected markup and cascade behavior from Hermes v1.1.2, not the full application. The owner confirmed v0.1.3 loaded and styled the Redesigned chat on Windows; v0.1.4 still requires live acceptance.
 
 ## Try locally (after reviewing the code)
 
@@ -26,7 +26,7 @@ The old interface is called Classic; the newer interface is called Redesigned. T
 
 ## Agent colors
 
-Select EGA Grok Dark on the agent you want to personalize, then use Hermes’ native accent picker (or its official Accent Picker plugin) to choose a color. Hermes stores accents per agent; this theme follows the host’s contrast-safe solid accent. It does not infer or change colors from avatars, and never writes profile settings itself. If an older cached accent theme retains the old stylesheet, select the base theme again and reapply the accent.
+In Redesigned, use Hermes’ native Appearance accent swatches or custom color. They are a separate machine-level preference from a theme, so the chat follows the shell’s fill, readable ink and focus color rather than overriding global chrome. In Classic, the native theme accent picker controls the profile’s accent. The theme never infers colors from avatars or writes profile settings. Existing accent-variant names stay supported; if a previously cached retint has stale CSS, select the base theme again and reapply the accent.
 
 ## Development
 

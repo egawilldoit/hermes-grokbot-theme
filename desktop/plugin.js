@@ -7,15 +7,15 @@ const colors = {
   card: '#202020', cardForeground: '#F6F6F6',
   muted: '#202020', mutedForeground: '#B1B1B1',
   popover: '#202020', popoverForeground: '#F6F6F6',
-  primary: '#C92338', primaryForeground: '#FFFFFF',
+  primary: '#0053FD', primaryForeground: '#FFFFFF',
   secondary: '#252525', secondaryForeground: '#F6F6F6',
   accent: '#292929', accentForeground: '#F6F6F6',
-  border: '#363636', input: '#363636', ring: '#F69BA8',
+  border: '#363636', input: '#363636', ring: '#8585FF',
   destructive: '#B91C36', destructiveForeground: '#FFFFFF',
-  midground: '#C92338', midgroundForeground: '#FFFFFF',
+  midground: '#0053FD', midgroundForeground: '#FFFFFF',
   composerRing: '#363636',
   sidebarBackground: '#101010', sidebarBorder: '#282828',
-  userBubble: '#C92338', userBubbleBorder: '#C92338'
+  userBubble: '#0053FD', userBubbleBorder: '#0053FD'
 }
 const typography = {
   fontSans: 'system-ui, "Segoe UI", sans-serif',
@@ -35,9 +35,9 @@ const customCSS = `
   /* Hermes v1.1.2 names saved per-profile retints <base>-accent-<hex>
      and exposes a contrast-adjusted solid accent and its matching ink.
      Let the host choose them; the fallback preserves our base palette. */
-  --ega-accent: var(--dt-primary-solid, #C92338);
+  --ega-accent: var(--dt-primary-solid, #0053FD);
   --ega-accent-ink: var(--dt-primary-solid-foreground, #FFFFFF);
-  --ega-focus: var(--dt-ring, #F69BA8);
+  --ega-focus: var(--dt-ring, #8585FF);
   --ega-border: #363636;
   --ega-chat-width: 48rem;
   --composer-width: var(--ega-chat-width);
@@ -53,15 +53,9 @@ const customCSS = `
   --ui-chat-bubble-opaque-background: var(--ega-accent);
   --ui-row-hover-background: #202020;
   --ui-row-active-background: #282828;
-  --portal-raw-accent: var(--ega-accent);
-  --portal-raw-accent-on: var(--ega-accent-ink);
-  --portal-raw-accent-ink-dark: var(--ega-focus);
-  --portal-raw-accent-ink-light: var(--ega-accent);
   --portal-font-body: var(--dt-font-sans);
   --portal-font-display: var(--dt-font-sans);
   --portal-composer-fill: var(--ega-card);
-  --portal-composer-cta-fill: var(--ega-accent);
-  --portal-composer-cta-ink: var(--ega-accent-ink);
   --portal-stroke-divider: #282828;
 }
 :root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"]) [data-slot="aui_thread-content"] {
@@ -134,6 +128,12 @@ const customCSS = `
   --portal-column-conversation: var(--ega-chat-width);
 }
 :root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] {
+  /* Redesigned owns its accent independently of the profile skin. Follow its
+     native swatch/custom colour and matching readable ink, instead of pushing
+     the theme's seed into the brand, buttons, counts or agent outlines. */
+  --ega-accent: var(--portal-raw-accent, var(--dt-primary-solid, #0053FD));
+  --ega-accent-ink: var(--portal-raw-accent-on, var(--dt-primary-solid-foreground, #FFFFFF));
+  --ega-focus: var(--portal-focus-ring-color, var(--dt-ring, #8585FF));
   --portal-skin-window: var(--ega-chat-bg);
   --composer-width: var(--portal-column-conversation, var(--ega-chat-width));
 }
@@ -163,11 +163,25 @@ const customCSS = `
   --portal-sidebar-agent-rule: transparent;
   --portal-sidebar-agent-rule-open: #363636;
   --portal-sidebar-agent-rule-bot: #363636;
-  --portal-sidebar-agent-radius: 0.75rem;
+  --portal-sidebar-agent-radius: 0.875rem;
+  --portal-sidebar-agent-avatar: clamp(1.75rem, 2.2vw, 2.5rem);
+  --portal-sidebar-agent-pad-block: 0.5rem;
+  --portal-sidebar-chat-radius: 0.625rem;
+  --portal-sidebar-row-radius: 0.625rem;
   --portal-sidebar-agent-shadow: none;
   --portal-sidebar-agent-texture-opacity: 0;
   --portal-sidebar-agent-subtitle: var(--ega-muted);
   --portal-sidebar-agent-subtitle-open: var(--ega-muted);
+}
+/* Slim and Rows remain distinct native preferences; only improve their
+   avatar size and card rhythm. At phone width leave space for the actions. */
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"][data-portal-sidebar="slim"] .portal-sidebar {
+  --portal-sidebar-agent-avatar: clamp(1.5rem, 2vw, 2rem);
+  --portal-sidebar-agent-pad-block: 0.375rem;
+}
+:root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"][data-portal-sidebar="rows"] .portal-sidebar {
+  --portal-sidebar-agent-avatar: clamp(1.25rem, 1.8vw, 1.75rem);
+  --portal-sidebar-agent-pad-block: 0.25rem;
 }
 :root:is([data-hermes-theme="ega-grok-dark"], [data-hermes-theme^="ega-grok-dark-accent-"])[data-shell="portal"] .portal-sidebar [data-slot="agent-heading"] {
   border-radius: var(--portal-sidebar-agent-radius);
